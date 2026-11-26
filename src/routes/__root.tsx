@@ -80,6 +80,7 @@ function RootComponent() {
     <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script src="https://analytics.ahrefs.com/analytics.js" data-key="eksjvQ0f/uOU6BTj+xBEkg" async />
       </head>
       <body>
         <noscript>
