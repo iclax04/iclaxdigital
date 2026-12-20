@@ -19,7 +19,7 @@ function PrivacyPage() {
       <PageIntro
         eyebrow="Legal"
         title="Privacy policy"
-        lede="This policy explains what ICLAX Digital collects through this website and how it is used. It was last updated on 16 November 2026."
+        lede="This policy explains what ICLAX Digital collects through this website and how it is used. It was last updated on 20 December 2026."
       />
       <article className="mx-auto max-w-3xl space-y-10 px-5 py-16 text-base leading-relaxed text-body md:px-8">
         <section>
@@ -53,7 +53,7 @@ function PrivacyPage() {
         <section>
           <h2 className="font-sans text-2xl font-bold text-ink">WhatsApp, email and other tools</h2>
           <p className="mt-3">
-            The enquiry form opens your email app, or WhatsApp if you choose that button, with the message you wrote, so you can send it yourself. Social links leave this website and are governed by those platforms.
+            Submitting the enquiry form emails those details to {SITE.email}. The message is delivered by FormSubmit and is not stored on this website. You can also message us on WhatsApp. Social links leave this website and are governed by those platforms.
           </p>
         </section>
         <section>

@@ -42,17 +42,35 @@ const empty: Fields = {
   website: "",
 };
 
+function enquiryBody(fields: Fields) {
+  return [
+    `Full name: ${fields.fullName.trim()}`,
+    `Business name: ${fields.businessName.trim()}`,
+    `Email: ${fields.email.trim()}`,
+    `Country: ${fields.country.trim()}`,
+    fields.phone.trim() ? `Phone: ${fields.phone.trim()}` : "",
+    `Service required: ${fields.service}`,
+    "",
+    "Project details:",
+    fields.project.trim(),
+  ]
+    .filter(Boolean)
+    .join("\n");
+}
+
 function ContactPage() {
   const preset = Route.useSearch().service;
   const [fields, setFields] = useState<Fields>({ ...empty, service: preset ?? "" });
   const [errors, setErrors] = useState<Partial<Record<keyof Fields, string>>>({});
-  const [ready, setReady] = useState<{ mailto: string; whatsapp: string } | null>(null);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [sendError, setSendError] = useState("");
 
   function update(key: keyof Fields, value: string) {
     setFields((current) => ({ ...current, [key]: value }));
   }
 
-  function submit(event: FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     if (fields.website.trim()) return;
     const next: Partial<Record<keyof Fields, string>> = {};
@@ -64,28 +82,54 @@ function ContactPage() {
     if (fields.project.trim().length < 12) next.project = "Add a short description of the project.";
     setErrors(next);
     if (Object.keys(next).length) {
-      setReady(null);
+      setSendError("");
       return;
     }
-    const body = [
-      `Full name: ${fields.fullName.trim()}`,
-      `Business name: ${fields.businessName.trim()}`,
-      `Email: ${fields.email.trim()}`,
-      `Country: ${fields.country.trim()}`,
-      fields.phone.trim() ? `Phone: ${fields.phone.trim()}` : "",
-      `Service required: ${fields.service}`,
-      "",
-      "Project details:",
-      fields.project.trim(),
-    ]
-      .filter(Boolean)
-      .join("\n");
+
+    setSending(true);
+    setSendError("");
     const subject = `Enquiry from ${fields.businessName.trim()}`;
-    const mailto = `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    const whatsapp = waLink(`Hello ICLAX Digital, I would like a quotation.\n\n${body}`);
-    setReady({ mailto, whatsapp });
-    window.location.href = mailto;
+    try {
+      const response = await fetch(`https://formsubmit.co/ajax/${encodeURIComponent(SITE.email)}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+        },
+        body: JSON.stringify({
+          name: fields.fullName.trim(),
+          email: fields.email.trim(),
+          "Business name": fields.businessName.trim(),
+          Country: fields.country.trim(),
+          Phone: fields.phone.trim() || "Not provided",
+          "Service required": fields.service,
+          "Project details": fields.project.trim(),
+          _subject: subject,
+          _template: "table",
+          _captcha: "false",
+          _replyto: fields.email.trim(),
+        }),
+      });
+      const data = (await response.json()) as { success?: string | boolean; message?: string };
+      if (String(data.success) !== "true") {
+        throw new Error(data.message || "The enquiry could not be sent.");
+      }
+      setSent(true);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "";
+      setSendError(
+        /activat/i.test(message)
+          ? `This form is not delivering email yet. Please write to ${SITE.email} directly for now.`
+          : `We could not send that just now. Please try again, or email ${SITE.email} directly.`,
+      );
+    } finally {
+      setSending(false);
+    }
   }
+
+  const fallbackMailto = `mailto:${SITE.email}?subject=${encodeURIComponent(
+    `Enquiry from ${fields.businessName.trim() || "a business"}`,
+  )}&body=${encodeURIComponent(enquiryBody(fields))}`;
 
   return (
     <SiteShell>
@@ -96,26 +140,22 @@ function ContactPage() {
       />
       <section className="mx-auto grid max-w-6xl gap-12 px-5 py-16 lg:grid-cols-12 md:px-8">
         <div className="lg:col-span-7">
-          {ready ? (
+          {sent ? (
             <div className="rounded-md border border-line bg-white p-6 md:p-8" role="status">
-              <h2 className="font-logo text-2xl font-bold text-ink">Your enquiry is ready to send.</h2>
+              <h2 className="font-logo text-2xl font-bold text-ink">Your enquiry has been sent.</h2>
               <p className="mt-4 text-sm leading-relaxed text-quiet">
-                Your email app should open with this message addressed to {SITE.email}. Nothing is stored on this website until you send it. If the app did not open, use the buttons below. WhatsApp remains available.
+                It was emailed to {SITE.email}. We will reply with a recommended scope and a quotation prepared for your business.
               </p>
-              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-                <a href={ready.mailto} className="inline-flex min-h-11 items-center justify-center rounded-md bg-ink px-6 text-sm font-semibold text-white">
-                  Email this enquiry
-                </a>
-                <a href={ready.whatsapp} target="_blank" rel="noreferrer" className="inline-flex min-h-11 items-center justify-center rounded-md border border-ink/20 bg-white px-6 text-sm font-semibold text-ink">
-                  Send on WhatsApp
-                </a>
-              </div>
               <button
                 type="button"
                 className="mt-6 text-sm font-semibold text-ink underline-offset-4 hover:underline"
-                onClick={() => setReady(null)}
+                onClick={() => {
+                  setSent(false);
+                  setFields({ ...empty, service: preset ?? "" });
+                  setErrors({});
+                }}
               >
-                Edit the enquiry
+                Send another enquiry
               </button>
             </div>
           ) : (
@@ -175,9 +215,22 @@ function ContactPage() {
                 <label htmlFor="website">Website</label>
                 <input id="website" tabIndex={-1} autoComplete="off" name="website" value={fields.website} onChange={(event) => update("website", event.target.value)} />
               </div>
-              <button type="submit" className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-ink px-6 text-sm font-semibold text-white hover:bg-charcoal sm:w-auto">
-                Submit Enquiry
+              <button
+                type="submit"
+                disabled={sending}
+                className="mt-6 inline-flex min-h-11 w-full items-center justify-center rounded-md bg-ink px-6 text-sm font-semibold text-white hover:bg-charcoal disabled:opacity-60 sm:w-auto"
+              >
+                {sending ? "Sending…" : "Submit Enquiry"}
               </button>
+              {sendError ? (
+                <p role="alert" className="mt-4 text-sm font-medium text-ink">
+                  {sendError}{" "}
+                  <a className="underline underline-offset-4" href={fallbackMailto}>
+                    Email this enquiry instead
+                  </a>
+                  .
+                </p>
+              ) : null}
               <p className="mt-4 text-sm leading-relaxed text-quiet">
                 By sending this enquiry you agree that we may use these details to reply, as described in our privacy policy. Fees are quoted individually — nothing here is a price list.
               </p>
