@@ -1,7 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { NAV, SITE, SOCIAL, WA_GENERAL, waLink } from "@/lib/site";
+
+const WA_CHAT = waLink("Hello ICLAX Digital, I would like to talk about growing my business.");
 
 export function Logo({ tone = "ink" }: { tone?: "ink" | "light" }) {
   const text = tone === "light" ? "text-white" : "text-ink";
@@ -36,6 +38,14 @@ function SocialIcon({ label }: { label: string }) {
   return (
     <svg {...common}>
       <path d="M14 3h2.2a5.2 5.2 0 0 0 3.6 3.4v2.3a7.4 7.4 0 0 1-3.6-1v6.6A5.7 5.7 0 1 1 10 8.8v2.4a3.3 3.3 0 1 0 2.3 3.2V3z" />
+    </svg>
+  );
+}
+
+function WhatsAppMark({ className = "size-8" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className={className}>
+      <path d="M20.5 3.5A11 11 0 0 0 2.1 17.2L1 23l6-1.6A11 11 0 0 0 20.5 3.5zM12 20.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3.5.9.9-3.4-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.3.1-.5l.5-.6.2-.4c0-.1 0-.3-.1-.4l-.8-1.8c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4 1.4.6 2 .6 2.7.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.2-.1-.4-.2z" />
     </svg>
   );
 }
@@ -189,21 +199,53 @@ export function Footer() {
 }
 
 export function WhatsAppButton() {
+  const [prompt, setPrompt] = useState(false);
+
+  useEffect(() => {
+    const id = window.setTimeout(() => setPrompt(true), 450);
+    return () => window.clearTimeout(id);
+  }, []);
+
   return (
-    <a
-      href={waLink("Hello ICLAX Digital, I would like to talk about growing my business.")}
-      target="_blank"
-      rel="noreferrer"
-      aria-label="Chat with our team on WhatsApp"
-      className="fixed bottom-5 right-5 z-50 inline-flex items-center gap-1.5 rounded-full bg-ink py-2 pl-2 pr-4 text-white shadow-float ring-2 ring-white transition-colors duration-200 hover:bg-charcoal motion-reduce:transition-none"
-    >
-      <span className="grid size-8 place-items-center rounded-full bg-white/15">
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor" className="size-5">
-          <path d="M20.5 3.5A11 11 0 0 0 2.1 17.2L1 23l6-1.6A11 11 0 0 0 20.5 3.5zM12 20.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3.5.9.9-3.4-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.1-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.1-.2 0-.3.1-.5l.5-.6.2-.4c0-.1 0-.3-.1-.4l-.8-1.8c-.2-.4-.4-.4-.5-.4h-.5c-.2 0-.4.1-.6.3-.2.2-.8.8-.8 1.9s.8 2.2.9 2.3c.1.2 1.6 2.5 3.9 3.4 1.4.6 2 .6 2.7.5.4-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1-.1-.1-.2-.1-.4-.2z" />
-        </svg>
-      </span>
-      <span className="text-xs font-semibold">Chat with our team</span>
-    </a>
+    <div className="fixed bottom-5 right-5 z-50 flex flex-col items-end gap-3">
+      {prompt ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="wa-pop relative w-[min(17.5rem,calc(100vw-2.5rem))] rounded-2xl border border-line bg-white p-4 pr-10 text-ink shadow-float"
+        >
+          <button
+            type="button"
+            onClick={() => setPrompt(false)}
+            aria-label="Close chat prompt"
+            className="absolute right-1.5 top-1.5 grid size-8 place-items-center rounded-full text-quiet hover:bg-paper hover:text-ink"
+          >
+            <X className="size-4" aria-hidden="true" />
+          </button>
+          <p className="text-sm font-semibold">Chat with our team</p>
+          <p className="mt-1 text-sm leading-relaxed text-quiet">
+            Tell us about the business. We reply on WhatsApp.
+          </p>
+          <a
+            href={WA_CHAT}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex min-h-10 items-center justify-center rounded-full bg-whatsapp px-4 text-sm font-semibold text-white hover:brightness-95"
+          >
+            Open WhatsApp
+          </a>
+        </div>
+      ) : null}
+      <a
+        href={WA_CHAT}
+        target="_blank"
+        rel="noreferrer"
+        aria-label="Chat with our team on WhatsApp"
+        className="wa-pop grid size-14 place-items-center rounded-full bg-whatsapp text-white shadow-float ring-4 ring-white transition-transform duration-200 hover:scale-105 motion-reduce:transition-none"
+      >
+        <WhatsAppMark />
+      </a>
+    </div>
   );
 }
 
@@ -266,4 +308,3 @@ export function CtaBand({
     </section>
   );
 }
-
